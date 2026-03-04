@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=393, initial-scale=1.0, maximum-scale=1.0">
+<title>Life Widget</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 14px;
+    width: 393px;
+  }
+
+  .widget {
+    width: 365px;
+    background: #000;
+    border-radius: 20px;
+    padding: 14px 12px 12px;
+    border: 1px solid #1c1c1c;
+  }
+
+  .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  .week-label {
+    font-size: 8px;
+    color: #3a3a3a;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .week-count {
+    font-size: 24px;
+    color: #f0f0f0;
+    font-weight: 200;
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+    margin-top: 2px;
+  }
+
+  .right-info { text-align: right; padding-top: 2px; }
+
+  .percent {
+    font-size: 12px;
+    color: #5bb8ff;
+    font-weight: 300;
+  }
+
+  .years-left {
+    font-size: 8px;
+    color: #2a2a2a;
+    margin-top: 3px;
+    letter-spacing: 0.05em;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 1px;
+    background: #111;
+    border-radius: 1px;
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #1e1e1e, #5bb8ff);
+  }
+
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 2.2px;
+  }
+
+  .grid-row {
+    display: flex;
+    gap: 2.2px;
+  }
+
+  /* 
+    K50i usable widget width ≈ 341px (365px - 24px padding)
+    52 dots + 51 gaps of 2.2px = 51×2.2 = 112.2px used by gaps
+    remaining for dots: 341 - 112.2 = 228.8px → 228.8/52 ≈ 4.4px per dot
+  */
+  .dot {
+    width: 4.4px;
+    height: 4.4px;
+    border-radius: 50%;
+    background: #111;
+    flex-shrink: 0;
+  }
+
+  .dot.lived { background: #d8d8d8; }
+
+  .dot.current {
+    background: #5bb8ff;
+    box-shadow: 0 0 5px #5bb8ff, 0 0 10px rgba(91,184,255,0.35);
+  }
+
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: #0d0d0d;
+    margin: 10px 0 8px;
+  }
+
+  .insight {
+    font-size: 8px;
+    color: #282828;
+    line-height: 1.6;
+    letter-spacing: 0.02em;
+  }
+
+  .insight span { color: #5bb8ff; }
+</style>
+</head>
+<body>
+<div class="widget">
+  <div class="top-row">
+    <div>
+      <div class="week-label">Week of your life</div>
+      <div class="week-count" id="weekCount">—</div>
+    </div>
+    <div class="right-info">
+      <div class="percent" id="percentLived"></div>
+      <div class="years-left" id="yearsLeft"></div>
+    </div>
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="divider"></div>
+  <div class="insight" id="insight"></div>
+</div>
+
+<script>
+  const BIRTH = new Date("2000-08-08");
+  const LIFESPAN_WEEKS = 3900; // ~75 years
+  const WEEKS_PER_ROW = 52;
+
+  const MS_WEEK = 7 * 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const weeksLived = Math.floor((now - BIRTH) / MS_WEEK);
+  const pct = ((weeksLived / LIFESPAN_WEEKS) * 100).toFixed(1);
+  const yearsLeft = ((LIFESPAN_WEEKS - weeksLived) / 52).toFixed(1);
+
+  document.getElementById("weekCount").textContent = weeksLived.toLocaleString();
+  document.getElementById("percentLived").textContent = pct + "%";
+  document.getElementById("yearsLeft").textContent = "~" + yearsLeft + " yrs remaining";
+  document.getElementById("progressFill").style.width = pct + "%";
+
+  const grid = document.getElementById("grid");
+  const totalRows = Math.ceil(LIFESPAN_WEEKS / WEEKS_PER_ROW);
+
+  for (let row = 0; row < totalRows; row++) {
+    const rowEl = document.createElement("div");
+    rowEl.className = "grid-row";
+    for (let col = 0; col < WEEKS_PER_ROW; col++) {
+      const w = row * WEEKS_PER_ROW + col;
+      if (w >= LIFESPAN_WEEKS) break;
+      const d = document.createElement("div");
+      d.className = "dot" +
+        (w === weeksLived ? " current" : w < weeksLived ? " lived" : "");
+      rowEl.appendChild(d);
+    }
+    grid.appendChild(rowEl);
+  }
+
+  const insights = [
+    ["You have", `~${(LIFESPAN_WEEKS - weeksLived).toLocaleString()} weeks left`, "— fewer than you think."],
+    ["Your heart has beaten", `~${Math.round(weeksLived*7*24*60*70).toLocaleString()}`, "times since birth."],
+    ["You've slept away roughly", `${Math.round(weeksLived*7*8).toLocaleString()} hours`, "of your life."],
+    ["You've breathed approximately", `${Math.round(weeksLived*7*24*60*16).toLocaleString()}`, "times."],
+    ["Earth has traveled", `${Math.round(weeksLived*7*1600000).toLocaleString()} km`, "around the Sun with you on it."],
+    ["You've seen roughly", `${Math.floor(weeksLived/4.3)} full moons`, "rise and set."],
+    ["You are", `${pct}%`, "through a 75-year life."],
+    ["This week is", `1 of ${LIFESPAN_WEEKS.toLocaleString()}`, "— spend it on something that matters."],
+  ];
+
+  const weekOfYear = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / MS_WEEK);
+  const pick = insights[weekOfYear % insights.length];
+  document.getElementById("insight").innerHTML =
+    `${pick[0]} <span>${pick[1]}</span> ${pick[2]}`;
+</script>
+</body>
+</html>
